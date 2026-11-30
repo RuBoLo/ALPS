@@ -29,24 +29,20 @@ namespace ALPS
     {
         if (!has_open_fits())
         {
-            throw std::runtime_error("No path was specified or no FITS file is currently open");
+            throw std::runtime_error("No FITS file is currently open");
         }
 
-        _fits->set_header(parse_header(*_fits));
-    }
-    void Engine::load_header(const Path& path)
-    {
-        _fits->set_header(parse_header(path));
+        _fits->load_header();
     }
 
     void Engine::load_data()
     {
         if (!has_open_fits())
         {
-            throw std::runtime_error("No path was specified or no FITS file is currently open");
+            throw std::runtime_error("No FITS file is currently open");
         }
 
-        _fits->set_data(parse_data(*_fits));
+        _fits->load_data();
     }
 
 } // namespace ALPS

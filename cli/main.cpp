@@ -58,6 +58,7 @@ int main()
             {
                 auto start = std::chrono::steady_clock::now();
                 engine.open_fits(path);
+                engine.load_fits();
                 auto end = std::chrono::steady_clock::now();
 
                 float elapsed = std::chrono::duration<float, std::milli>(end - start).count();
@@ -74,77 +75,18 @@ int main()
             engine.close_fits();
         }
 
-        else if (token == "load")
-        {
-            if (iss >> token)
-            {
-                if (token == "header")
-                {
-                    Path path;
-
-                    if (iss >> path)
-                    {
-                        engine.load_header(path);
-                        std::cout << "Loaded header from path\n";
-                    }
-                    else
-                    {
-                        engine.load_header();
-                        std::cout << "Loaded header from opened file\n";
-                    }
-                }
-
-                else if (token == "data")
-                {
-                    engine.load_data();
-                    std::cout << "Loaded data from opened file\n";
-                }
-
-            }
-        }
-
         else if (token == "header")
         {
-            Path path;
-            std::optional<FitsFile> requested_file;
-            FitsFile* fits_file = nullptr;
-
-            if (iss >> path)
+            if (!engine.has_open_fits())
             {
-                requested_file.emplace(path);
-                fits_file = &*requested_file;
-            }
-            else if (engine.has_open_fits())
-            {
-                fits_file = &engine.fits();
-            }
-            else
-            {
-                std::cerr << "\033[31mNo FITS file is currently open: please provide a path!\033[0m\n";
+                std::cerr << "\033[31mNo FITS file is currently open!\033[0m\n";
                 continue;
             }
 
-            auto start = std::chrono::steady_clock::now();
-
-            Header header = parse_header(*fits_file);
-
-            auto end = std::chrono::steady_clock::now();
-
-            float elapsed = std::chrono::duration<float, std::milli>(end - start).count();
-
-            for (const Card& card : header.cards())
+            for (const FitsCard& card : engine.fits().header().cards())
             {
                 std::cout << card.keyword() << " = " << card.value() << '\n';
             }
-
-            std::cout << "\n\033[32mParsed FITS header in " << elapsed << " ms\033[0m\n";
-        }
-
-        // For debugging purposes
-        else if (token == "debug")
-        {
-            std::cout << "Width: " << static_cast<int>(engine.fits().data().width()) << '\n';
-            std::cout << "Height: " << static_cast<int>(engine.fits().data().height()) << '\n';
         }
 
         else if (token == "help")
@@ -154,7 +96,7 @@ int main()
                 << "    help                Displays this help message\n"
                 << "    open <path>         Opens a FITS file\n"
                 << "    close               Closes the current file\n"
-                << "    header [path]       Displays the FITS header\n"
+                << "    header              Displays the FITS header\n"
                 << "    quit, exit          Exits AlpX\n";
         }
 

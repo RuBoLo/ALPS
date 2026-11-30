@@ -35,9 +35,12 @@ public:
     void close_fits() { _fits.reset(); }
 
     void load_header();
-    void load_header(const Path& path);
-
     void load_data();
+    void load_fits()
+    {
+        load_header();
+        load_data();
+    }
 
     [[nodiscard]] FitsFile& fits() noexcept { return *_fits; }
 

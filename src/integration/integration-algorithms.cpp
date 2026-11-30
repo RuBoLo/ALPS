@@ -23,7 +23,7 @@
 
 namespace ALPS
 {
-    void integrate_average_range(std::vector<FitsFile>& subframes, Data& result, int begin, int end)
+    void integrate_average_range(std::vector<FitsFile>& subframes, Pixels& result, int begin, int end)
     {
         int subframe_count = subframes.size();
 
@@ -33,7 +33,7 @@ namespace ALPS
 
             for (FitsFile& subframe : subframes)
             {
-                sum += subframe.data().data()[1];
+                sum += subframe.pixels()[1];
             }
 
             sum = sum / subframe_count;
@@ -42,14 +42,14 @@ namespace ALPS
         }
     }
 
-    Data integrate_average(std::vector<FitsFile>& subframes)
+    Pixels integrate_average(std::vector<FitsFile>& subframes)
     {
         std::cout << "Starting average integration...\n";
 
-        int pixel_count = subframes[0].data().data().size();
+        int pixel_count = subframes[0].pixels().size();
 
-        Data result = {};
-        result.data().resize(pixel_count);
+        Pixels result = {};
+        result.resize(pixel_count);
 
         int thread_count = std::thread::hardware_concurrency();
 

@@ -24,10 +24,10 @@
 namespace ALPS
 {
 
-    Data integrate_average(std::vector<FitsFile>& subframes);
-    Data integrate_median(const std::vector<FitsFile>& subframes);
-    Data integrate_min(const std::vector<FitsFile>& subframes);
-    Data integrate_max(const std::vector<FitsFile>& subframes);
+    Pixels integrate_average(std::vector<FitsFile>& subframes);
+    Pixels integrate_median(const std::vector<FitsFile>& subframes);
+    Pixels integrate_min(const std::vector<FitsFile>& subframes);
+    Pixels integrate_max(const std::vector<FitsFile>& subframes);
 
 } // namespace ALPS
 

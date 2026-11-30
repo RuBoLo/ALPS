@@ -17,8 +17,8 @@
 */
 
 #include "alps/fits.h"
-
 #include "alps/types.h"
+
 #include <fitsio.h>
 #include <longnam.h>
 #include <stdexcept>
@@ -50,22 +50,20 @@ namespace ALPS
         }
     }
 
-    Header parse_header(const FitsFile& fits_file)
+    void FitsFile::load_header()
     {
-        fitsfile* fptr = fits_file.fptr();
-
         int status = 0;
         int n_keys = 0;
         int a_keys = 0;
 
-        fits_get_hdrspace(fptr, &n_keys, &a_keys, &status);
+        fits_get_hdrspace(_fptr, &n_keys, &a_keys, &status);
 
         if (status)
         {
             throw std::runtime_error("Failed to read FITS header size");
         }
 
-        std::vector<Card> cards;
+        std::vector<FitsCard> cards;
 
         for (int i = 1; i <= n_keys; ++i)
         {
@@ -73,7 +71,7 @@ namespace ALPS
             char value[FLEN_VALUE] = {};
             char comment[FLEN_COMMENT] = {};
 
-            fits_read_keyn(fptr, i, keyword, value, comment, &status);
+            fits_read_keyn(_fptr, i, keyword, value, comment, &status);
 
             if (status)
             {
@@ -83,58 +81,43 @@ namespace ALPS
             cards.emplace_back(keyword, value, comment);
         }
 
-        return Header(std::move(cards));
+        _header = FitsHeader(std::move(cards));
     }
 
-    Header parse_header(const Path& path)
+    void FitsFile::load_data()
     {
-        return parse_header(FitsFile(path));
-    }
-
-    Data parse_data(const FitsFile &fits_file)
-    {
-        fitsfile* fptr = fits_file.fptr();
-
         int status = 0;
         int dimensions = 0;
 
-        fits_get_img_dim(fptr, &dimensions, &status);
+        fits_get_img_dim(_fptr, &dimensions, &status);
 
         if (status) throw std::runtime_error("Failed to read FITS image dimensions");
 
         long axes[3] = {1, 1, 1};
 
-        fits_get_img_size(fptr, 3, axes, &status);
+        fits_get_img_size(_fptr, 3, axes, &status);
         
         if (status) throw std::runtime_error("Failed to read FITS image size");
-
-        Data data;
-
-        data.width() = axes[0];
-        data.height() = axes[1];
-        data.channels() = axes[2];
         
         std::size_t pixel_num = axes[0] * axes[1] * axes[2];
 
-        data.data().resize(pixel_num);
+        _pixels.resize(pixel_num);
 
         long first_pixel[3] = {1, 1, 1};
         int any_null = 0;
 
         fits_read_pix(
-            fptr,
+            _fptr,
             TFLOAT,
             first_pixel,
             static_cast<long>(pixel_num),
             nullptr,
-            data.data().data(),
+            _pixels.data(),
             &any_null,
             &status
         );
 
         if (status) throw std::runtime_error("Failed to read FITS image data");
-
-        return data;
     }
 
 } // namespace ALPS

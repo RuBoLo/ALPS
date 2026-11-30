@@ -20,21 +20,18 @@
 #define ALPS_FITS_H
 
 #include <fitsio.h>
-#include <optional>
-#include <stdexcept>
-#include <string>
 #include <utility>
-#include <vector>
 
 #include "alps/types.h"
 
 namespace ALPS
 {
 
-class Card
+class FitsCard
 {
 public:
-    Card(std::string keyword, std::string value, std::string comment) :
+    FitsCard() = default;
+    FitsCard(std::string keyword, std::string value, std::string comment) :
         _keyword(std::move(keyword)),
         _value(std::move(value)),
         _comment(std::move(comment))
@@ -50,35 +47,17 @@ private:
     std::string _comment;
 };
 
-class Header
+class FitsHeader
 {
 public:
-    Header() = default;
-    Header(std::vector<Card> cards) : _cards(std::move(cards)) {}
+    FitsHeader() = default;
+    FitsHeader(std::vector<FitsCard> cards) : _cards(std::move(cards)) {}
 
-    [[nodiscard]] const std::vector<Card>& cards() const noexcept { return _cards; }
-
-private:
-    std::vector<Card> _cards;
-};
-
-class Data
-{
-public:
-    [[nodiscard]] Pixels& data() noexcept { return _data; }
-    [[nodiscard]] std::size_t& width() noexcept { return _width; }
-    [[nodiscard]] std::size_t& height() noexcept { return _height; }
-    [[nodiscard]] std::size_t& channels() noexcept { return _channels; }
+    [[nodiscard]] const std::vector<FitsCard>& cards() const noexcept { return _cards; }
 
 private:
-    Pixels _data;
-
-    std::size_t _width;
-    std::size_t _height;
-    std::size_t _channels;
+    std::vector<FitsCard> _cards;
 };
-
-// CFITSIO wrapper
 
 class FitsFile
 {
@@ -109,43 +88,24 @@ public:
     }
 
     [[nodiscard]] fitsfile* fptr() const noexcept { return _fptr; }
+    [[nodiscard]] FitsHeader& header() noexcept { return _header; }
+    [[nodiscard]] Pixels& pixels() noexcept { return _pixels; }
 
-    [[nodiscard]] Header& header()
-    {
-        if (!_header) throw std::runtime_error("No header has been loaded");
-
-        return *_header;
-    }
-
-    [[nodiscard]] Data& data()
-    {
-        if (!_data) throw std::runtime_error("No image data has been loaded");
-
-        return *_data;
-    }
-
-    void set_header(Header header)
-    {
-        _header = std::move(header);
-    }
-
-    void set_data(Data data)
-    {
-        _data = std::move(data);
-    }
+    void load_header();
+    void load_data();
 
 private:
     fitsfile* _fptr = nullptr;
-
-    std::optional<Header> _header;
-    std::optional<Data> _data;
+    FitsHeader _header;
+    Pixels _pixels;
 };
 
-Header parse_header(const FitsFile& fits_file);
-Header parse_header(const Path& path);
-
-Data parse_data(const FitsFile& fits_file);
-Data parse_data(const Path& path);
+inline FitsFile load_fits(const Path& path)
+    {
+        FitsFile fitsfile = FitsFile(path);
+        fitsfile.load_header();
+        return fitsfile;
+    }
 
 } // namespace ALPS
 
